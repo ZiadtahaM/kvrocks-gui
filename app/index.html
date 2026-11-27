@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <link rel="stylesheet" type="text/css" id="theme-link">
+    <title>Kvrocks GUI</title>
+  </head>
+  <body spellcheck="false">
+    <!-- this script must be placed here after body -->
+    <script type="text/javascript">
+      // web build: theme handling without Electron IPC (follows prefers-color-scheme for "system")
+      const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+      function changeCSS(theme = 'light') {
+        const themeHref = `static/theme/${theme}/index.css`;
+        document.getElementById('theme-link').href = themeHref;
+        theme == 'dark' ? document.body.classList.add('dark-mode') :
+                          document.body.classList.remove('dark-mode');
+      }
+
+      function resolveTheme(theme) {
+        if (!['system', 'light', 'dark'].includes(theme)) theme = 'system';
+        return theme == 'system' ? (darkQuery.matches ? 'dark' : 'light') : theme;
+      }
+
+      function globalChangeTheme(theme) {
+        setTimeout(() => changeCSS(resolveTheme(theme)), 100);
+      }
+
+      darkQuery.addEventListener('change', () => {
+        if (resolveTheme(localStorage.theme) && (localStorage.theme || 'system') == 'system') {
+          changeCSS(resolveTheme('system'));
+        }
+      });
+
+      changeCSS(resolveTheme(localStorage.theme));
+    </script>
+
+    <div id="app"></div>
+    <!-- built files will be auto injected -->
+  </body>
+</html>
