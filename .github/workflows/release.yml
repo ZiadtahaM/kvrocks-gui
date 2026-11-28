@@ -8,11 +8,14 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   image:
     runs-on: ubuntu-latest
+    # only this job may publish to GHCR
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
