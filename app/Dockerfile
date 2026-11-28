@@ -16,6 +16,8 @@ RUN node -e 'const p=require("./package.json");const d=p.dependencies;console.lo
  && npm install --no-save --omit=dev --no-audit --no-fund $(cat /tmp/deps) \
  && npm cache clean --force
 COPY server ./server
+# dataset presets; mount a folder here (or set KVGUI_PRESETS_DIR) to add your own
+COPY presets ./presets
 COPY src/commands.js ./src/commands.js
 COPY --from=build /app/dist ./dist
 USER node

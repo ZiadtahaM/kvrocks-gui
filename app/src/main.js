@@ -39,7 +39,7 @@ window.addEventListener('unhandledrejection', (event) => {
   console.warn('[kvrocks-gui] unhandled rejection:', err.message);
 });
 
-// first launch: add the connections the server suggests (kvrocks of Vulnerability-Lookup)
+// first launch: add the connections the server suggests (KVGUI_DEFAULT_CONNECTIONS or KVROCKS_HOST/PORT)
 if (!localStorage.kvguiDefaultsApplied) {
   fetch('api/defaults').then(r => r.json()).then(({ connections = [] }) => {
     if (Object.keys(storage.getConnections()).length === 0) {

@@ -38,7 +38,7 @@
       </div>
       <div class="ks-card">
         <div class="ks-card-v">{{ stats.indexes.length }}</div>
-        <div class="ks-card-k">index sorted sets</div>
+        <div class="ks-card-k">{{ indexMode ? `${indexLabel.toLowerCase()} (sorted sets)` : 'largest sorted sets' }}</div>
       </div>
       <div class="ks-card ks-types">
         <div v-for="t in typeRows" :key="t.type" class="ks-type-row">
@@ -50,11 +50,12 @@
     </div>
 
     <el-tabs v-model="tab">
-      <!-- ======================== indexes -->
-      <el-tab-pane :label="`Indexes (${stats.indexes.length})`" name="indexes">
-        <p v-if="!stats.indexes.length" class="ks-help">No sorted set named <code>index</code> or <code>index:*</code> found.</p>
+      <!-- ======================== indexes: sorted sets matching the preset's indexPattern, else the largest ones -->
+      <el-tab-pane :label="`${indexMode ? indexLabel : 'Sorted sets'} (${stats.indexes.length})`" name="indexes">
+        <p v-if="preset" class="ks-help">{{ preset.name }} layout detected: {{ preset.description }}</p>
+        <p v-if="!stats.indexes.length" class="ks-help">No sorted set found{{ indexMode ? ` matching ${preset.indexPattern}` : '' }}.</p>
         <el-table v-else :data="stats.indexes" size="mini" border>
-          <el-table-column label="Index" min-width="230">
+          <el-table-column :label="indexMode ? 'Index' : 'Sorted set'" min-width="230">
             <template slot-scope="{ row }"><a class="ks-key" @click="openKey(row.key)">{{ row.key }}</a></template>
           </el-table-column>
           <el-table-column prop="size" label="Members" width="100" align="right" sortable>
@@ -68,7 +69,7 @@
               <a v-if="row.newest" class="ks-key" @click="openKey(row.newest)">{{ row.newest }}</a>
             </template>
           </el-table-column>
-          <el-table-column label="Holds" min-width="260">
+          <el-table-column v-if="preset" label="Holds" min-width="260">
             <template slot-scope="{ row }"><span class="ks-desc">{{ describe(row.key) }}</span></template>
           </el-table-column>
         </el-table>
@@ -100,7 +101,7 @@
               <a class="ks-key" :title="row.samples.join('\n')" @click="openKey(row.samples[0])">{{ row.samples[0] }}</a>
             </template>
           </el-table-column>
-          <el-table-column label="Holds" min-width="240">
+          <el-table-column v-if="preset" label="Holds" min-width="240">
             <template slot-scope="{ row }"><span class="ks-desc">{{ row.desc }}</span></template>
           </el-table-column>
           <el-table-column width="46" align="center">
@@ -109,7 +110,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <p class="ks-help">Patterns are derived from the key names: id-like parts (numbers, dates, UUIDs, <code>cve-…</code>) and parts
+        <p class="ks-help">Patterns are derived from the key names: id-like parts (numbers, dates, UUIDs, <code>word-123</code>) and parts
           with ten or more sibling values become <code>*</code>. Members is the total of HLEN / SCARD / ZCARD / LLEN / XLEN.</p>
       </el-tab-pane>
 
@@ -123,7 +124,7 @@
           <el-table-column prop="size" label="Members" width="110" align="right">
             <template slot-scope="{ row }">{{ row.size.toLocaleString() }}</template>
           </el-table-column>
-          <el-table-column label="Holds" min-width="240">
+          <el-table-column v-if="preset" label="Holds" min-width="240">
             <template slot-scope="{ row }"><span class="ks-desc">{{ describe(patternOf[row.key] || row.key) }}</span></template>
           </el-table-column>
         </el-table>
@@ -134,7 +135,7 @@
 </template>
 
 <script type="text/javascript">
-import { describePattern } from '@/web/vlSchema';
+import { detectPresets, describeKey } from '@/web/presets';
 
 export default {
   props: ['client', 'hotKeyScope'],
@@ -148,9 +149,16 @@ export default {
       stats: null,
       tab: 'indexes',
       patternFilter: '',
+      preset: null, // detected dataset preset (key descriptions, index pattern)
     };
   },
   computed: {
+    indexMode() {
+      return !!(this.preset && this.preset.indexPattern);
+    },
+    indexLabel() {
+      return (this.preset && this.preset.indexLabel) || 'Indexes';
+    },
     nodes() {
       return this.client.nodes ? this.client.nodes('master') : [this.client];
     },
@@ -163,7 +171,7 @@ export default {
       const total = this.stats.scanned || 1;
       const f = this.patternFilter.toLowerCase();
       return this.stats.patterns
-        .map(p => ({ ...p, pct: (p.count / total) * 100, desc: describePattern(p.pattern) }))
+        .map(p => ({ ...p, pct: (p.count / total) * 100, desc: describeKey(this.preset, p.pattern) }))
         .filter(p => !f || p.pattern.toLowerCase().includes(f) || p.desc.toLowerCase().includes(f));
     },
     // largest keys → their pattern, for descriptions
@@ -178,13 +186,13 @@ export default {
       const target = this.nodeIndex >= 0 ? this.nodes[this.nodeIndex] : this.client;
       this.loading = true;
       this.error = '';
-      target.kvguiKeyStats({ match: this.match || '*', limit: this.limit })
+      target.kvguiKeyStats({ match: this.match || '*', limit: this.limit, indexPattern: this.indexMode ? this.preset.indexPattern : '' })
         .then((stats) => { this.stats = stats; })
         .catch((e) => { this.error = e.message; })
         .finally(() => { this.loading = false; });
     },
     describe(key) {
-      return describePattern(key);
+      return describeKey(this.preset, key);
     },
     // index scores are Unix timestamps, except CVSS/EPSS scores
     score(v) {
@@ -199,7 +207,9 @@ export default {
       this.$bus.$emit('memoryAnalysis', this.client, this.client.options.connectionName, pattern);
     },
   },
-  mounted() {
+  async mounted() {
+    const found = await detectPresets(this.client);
+    this.preset = found.length && found[0].detected ? found[0].preset : null;
     this.scan();
   },
 };
@@ -232,4 +242,10 @@ export default {
 .ks-pattern { font-size: 12px; }
 .ks-desc { font-size: 12px; opacity: .85; }
 .ks-filter { width: 300px; margin-bottom: 6px; }
+</style>
+
+<style>
+/* dark theme: these tabs only inherit text colour, which would stay black */
+.dark-mode .sample-queries, .dark-mode .key-stats { color: #f3f3f4; }
+.dark-mode .sample-queries code, .dark-mode .key-stats code { color: #f3f3f4; background: rgba(255, 255, 255, .08); }
 </style>

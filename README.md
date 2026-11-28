@@ -1,16 +1,57 @@
 # Kvrocks GUI
 
-A web GUI for querying and administering [Apache Kvrocks](https://kvrocks.apache.org/) 2.17,
-preloaded with data laid out the way [Vulnerability-Lookup](https://github.com/vulnerability-lookup/vulnerability-lookup)
-stores it.
+A web GUI for querying and administering [Apache Kvrocks](https://kvrocks.apache.org/) (tested with 2.17).
+It runs in the browser, backed by a small Node server, and works with any kvrocks or Redis server.
 
 The UI is a fork of [Another Redis Desktop Manager](https://github.com/qishibo/AnotherRedisDesktopManager)
-(ARDM, MIT): its Electron app has been turned into a browser app backed by a small Node server, and
-kvrocks-specific views have been added.
+(ARDM, MIT): its Electron app has been turned into a browser app, and kvrocks-specific views have been added
+(admin, key statistics, sample queries).
 
-## Quick start
+The repository has two parts:
 
-Everything in Docker:
+| Folder | What |
+|---|---|
+| [`app/`](app) | **The GUI**, standalone. Point it at your own kvrocks. |
+| [`demo/vulnerability-lookup/`](demo/vulnerability-lookup) | **A demo**: kvrocks preloaded with sample data and indexes in the key layout of [Vulnerability-Lookup](https://github.com/vulnerability-lookup/vulnerability-lookup), plus a preset of 31 queries for it and an optional cluster. |
+
+![Key statistics: indexes of the Vulnerability-Lookup demo](docs/screenshots/key-statistics.png)
+
+## Screenshots
+
+All taken on the Vulnerability-Lookup demo.
+
+| | |
+|---|---|
+| ![Sample queries](docs/screenshots/sample-queries.png) **Sample queries** with parameters filled in from the data | ![Key patterns](docs/screenshots/key-patterns.png) **Key patterns**: keys grouped by name shape, with what each holds |
+| ![Key editor](docs/screenshots/key-browser.png) **Key browser and editor** (a CVE record as JSON) | ![Kvrocks admin](docs/screenshots/kvrocks-admin.png) **Kvrocks admin**: storage, RocksDB, namespaces, config, cluster |
+
+## Quick start: the GUI on its own
+
+With Docker, for a kvrocks running on this machine (port 6666):
+
+```powershell
+docker compose up -d --build
+```
+
+Open http://127.0.0.1:8484. Another server: set `KVROCKS_HOST` / `KVROCKS_PORT` before starting, or add
+connections in the UI.
+
+From source (Node 20+):
+
+```powershell
+cd app; npm install; npm run build; npm start
+```
+
+`npm run dev` runs the server and a hot-reloading UI on http://localhost:9988.
+
+## Quick start: the Vulnerability-Lookup demo
+
+Kvrocks on port 10002 (the port Vulnerability-Lookup uses) with sample records and all their indexes, and the GUI
+with the Vulnerability-Lookup query preset:
+
+```powershell
+cd demo/vulnerability-lookup
+```
 
 ```powershell
 docker compose up -d --build
@@ -20,97 +61,50 @@ docker compose up -d --build
 docker compose --profile seed run --rm seed
 ```
 
-Then open http://127.0.0.1:8484 and click **kvrocks (Vulnerability-Lookup)**.
+Open http://127.0.0.1:8484 and click **kvrocks (Vulnerability-Lookup)**. The seed step downloads the latest records
+from the public Vulnerability-Lookup API and builds the indexes; no data is stored in this repository. See the
+[demo README](demo/vulnerability-lookup/README.md) for the key layout, the seed options and the cluster.
 
-Optional two-shard kvrocks cluster (seed it with `seed_vl.py --cluster --port 30001`, see below):
+The two compose files both use port 8484: stop one before starting the other.
 
-```powershell
-docker compose --profile cluster up -d
-```
-
-Running the GUI from source instead (Node 20+):
-
-```powershell
-docker compose up -d kvrocks
-```
-
-```powershell
-cd app; npm install; npm run build; npm start
-```
-
-`npm run dev` runs the server and a hot-reloading UI on http://localhost:9988.
-
-## What's in the box
-
-| Path | What |
-|---|---|
-| `docker-compose.yml` | kvrocks 2.17.0 with the image's stock configuration on port 10002 (Vulnerability-Lookup's port), the GUI on 8484, optional cluster and seed profiles |
-| `kvrocks/cluster/init.sh` | Pushes the demo cluster topology with `CLUSTERX SETNODEID/SETNODES` (kvrocks has no gossip) |
-| `seed/seed_vl.py` | Loads real records from the public Vulnerability-Lookup API using its key schema |
-| `app/` | The GUI: ARDM's Vue 2 UI + `server/` (Node) |
-
-### GUI features
+## Features
 
 From ARDM: key tree by `:` prefix, SCAN with patterns, viewers/editors for string (JSON, msgpack, protobuf,
 PHP/Java/pickle serialization, hex…), hash, list, set, zset and stream, TTLs, console with
 autocomplete/history, MULTI, pub/sub and MONITOR, command log, slow log, memory analysis, batch delete,
 key import/export, read-only connections, SSH tunnels, TLS, Sentinel, cluster.
 
-Added for kvrocks:
+Added for kvrocks (icons next to each connection):
 
-- **Kvrocks admin tab** (database icon next to a connection):
+- **Kvrocks admin** (database icon):
   - **Overview** with version/mode, storage (DB size, disk %, sequence) and activity. Maintenance buttons:
     `DBSIZE SCAN` recount, `COMPACT`, `BGSAVE` backup, `FLUSHBACKUP`.
   - **RocksDB**: every `INFO rocksdb` metric as a table with one column per column family.
   - **Namespaces**: list (tokens masked), add, change token, delete. kvrocks only allows namespaces when
-    `requirepass` is set; the tab explains this when it isn't. Browse a namespace by connecting with its token
-    as the password.
+    `requirepass` is set; the tab explains this when it isn't.
   - **Config**: `CONFIG GET *` with filter, inline `CONFIG SET`, `CONFIG REWRITE`.
   - **Cluster**: `CLUSTERX VERSION`, `CLUSTER INFO`, node/slot table; per-node selector in cluster mode.
-- **Key statistics** (bar-chart icon next to a connection): one server-side pass over the keyspace (SCAN, TYPE and
-  size of each key, pipelined) summarised as:
-  - **Indexes**: every `index` / `index:*` sorted set with member count, score range (shown as dates for
-    timestamps) and top member;
-  - **Key patterns**: keys grouped by name shape (`cve-*`, `cve-*:link`, `*:products`, `cwe:CWE-*:vulnerabilities`…)
-    with key count, type, total members, an example, and what the key holds in Vulnerability-Lookup;
+- **Key statistics** (bar-chart icon): one server-side pass over the keyspace (SCAN, TYPE and size of each key,
+  pipelined), summarised as:
+  - **Sorted sets**: the largest ones with member count, score range (dates for timestamps) and top member. With a
+    dataset preset this becomes its **Indexes** list (the 26 `index*` sorted sets in the demo);
+  - **Key patterns**: keys grouped by name shape (`cve-*`, `cve-*:link`, `*:products`…) with key count, type, total
+    members and an example; a preset adds what each pattern holds;
   - **Largest collections**.
-  It takes a MATCH pattern, a key limit (default 200,000) and, in cluster mode, a node. About 1 s for the sample data.
-- **Sample queries** (magnifier icon): 31 ready-to-run queries over the Vulnerability-Lookup layout, grouped into
-  latest/time windows, one vulnerability, vendors/products/CNAs, weaknesses and scores, combining indexes
-  (SINTER, ZINTER), and kvrocks basics. Parameters (CVE, advisory, vendor, product, CNA, CWE, days…) are filled in
-  from your data and can be edited; results show ids as links that open the key. Defined in `app/src/web/sampleQueries.js`.
-- **Status page** shows kvrocks version/mode and RocksDB storage instead of Redis memory. Key statistics have a
-  **Recount (DBSIZE SCAN)** button and the last count time: kvrocks only keeps an estimate, so counts read 0
-  after a bulk load until a recount.
 
-## Sample data: Vulnerability-Lookup's layout
+  It takes a MATCH pattern, a key limit (default 200,000) and, in cluster mode, a node.
+- **Sample queries** (magnifier icon): ready-to-run queries with editable parameters filled in from your data. The
+  built-in **General** set covers keys, reading hashes/sets/sorted sets and server state; presets add sets for
+  known layouts. Results show keys as links that open them.
+- **Status page** shows kvrocks version/mode and RocksDB storage instead of Redis memory, with a
+  **Recount (DBSIZE SCAN)** button: kvrocks only keeps an estimate of the key count.
 
-`seed/seed_vl.py` pulls the latest N records per source from `https://vulnerability.circl.lu/api`
-(cvelistv5, github, pysec, fkie_nvd, csaf_cisco, jvndb, cnvd, certfr_avis, plus EPSS) and writes
-them with the same keys as the upstream feeders (`vulnerabilitylookup/feeders/*.py`, `docs/architecture.md`):
+### Dataset presets
 
-| Key | Type | Content |
-|---|---|---|
-| `cve-2026-1234`, `ghsa-…`, `pysec-…`, `fkie_cve-…`, `jvndb-…` | string | Raw JSON record, lowercase id (NVD records are prefixed `fkie_`) |
-| `<id>:link` | set | Related ids (aliases, CVEs referenced by advisories) |
-| `<id>:cwe`, `<id>:assigner` | set | CWE ids / CNA short name |
-| `<cve>:meta` → `epss:<uuid>` | hash → hash | EPSS score through a meta UUID |
-| `index`, `index:<source>` | zset | id → last-modified timestamp |
-| `index[:<source>]:published\|reserved\|rejected` | zset | id → event timestamp |
-| `index[:<source>]:state:<state>` | zset | Records currently in that state |
-| `index:<source>:cvss`, `index:epss:score` | zset | id → max CVSS base score / EPSS probability |
-| `vendors`, `products`, `<vendor>:products`, `<vendor>:<product>:vulnerabilities`, `product:<p>:vulnerabilities` | set | Vendor/product browse indexes |
-| `assigners`, `assigner:<a>:vulnerabilities`, `assignerOrgId:<uuid>:vulnerabilities` | set | CNA indexes |
-| `cwe:index`, `cwe:<CWE>:vulnerabilities`, `cwe:ranking[:<source>[:<period>]]` | set / zset | CWE indexes and rankings |
-| `<state>:count:<source>[:YYYY\|:YYYY-MM]` | string | Counters behind `/api/stats` |
-| `vendors:ranking:<source>[:<period>]`, `assigners:ranking:<source>[:<period>]` | zset | Rankings |
-| `last_updates` | hash | Per-source update marker |
-
-Options: `--per-source N`, `--sources a b`, `--epss N`, `--flush`, `--cluster`, `--host/--port/--password`.
-Locally: `cd seed; python -m venv .venv; .venv\Scripts\pip install -r requirements.txt; .venv\Scripts\python seed_vl.py --flush`.
-
-This is a sample for exploring the schema, not a mirror: Vulnerability-Lookup's prepared statistics
-(`stats:*` scorecards, KEV tables) and its PostgreSQL/Valkey parts are not reproduced.
+A preset is a JSON file with sample queries, key descriptions and an index pattern for a known key layout. The
+GUI loads presets from `app/presets/` (or `KVGUI_PRESETS_DIR`) and uses one for a connection when all of its
+`detect` keys exist there. The format is described in [`app/presets/README.md`](app/presets/README.md); the
+demo's [`vulnerability-lookup.json`](demo/vulnerability-lookup/presets/vulnerability-lookup.json) is a full example.
 
 ## How the web port works
 
@@ -147,13 +141,15 @@ ARDM ran ioredis inside Electron's renderer. A browser cannot open TCP sockets, 
 |---|---|---|
 | `KVGUI_HOST` / `KVGUI_PORT` | `127.0.0.1` / `8484` | Listen address |
 | `KVGUI_PASSWORD`, `KVGUI_USER` | empty / `admin` | Basic auth (on when a password is set) |
-| `KVGUI_DEFAULT_CONNECTIONS` | kvrocks at `KVROCKS_HOST:KVROCKS_PORT` (`127.0.0.1:10002`) | JSON list added on first launch |
+| `KVROCKS_HOST` / `KVROCKS_PORT` / `KVROCKS_NAME` | `127.0.0.1` / `6666` / `kvrocks` | Connection offered on first launch |
+| `KVGUI_DEFAULT_CONNECTIONS` | empty | JSON list of connections offered on first launch (replaces the one above) |
+| `KVGUI_PRESETS_DIR` | `app/presets` | Folder of dataset preset JSON files |
 | `KVGUI_ALLOWED_ORIGINS` | empty | Extra origins allowed to open the WebSocket |
 | `KVGUI_ALLOW_SERVER_FILES` | off | Allow TLS/SSH file paths on the server's disk |
 
 ## Tests
 
-With the server and kvrocks running:
+With the demo running (kvrocks on 10002, cluster profile for the second test):
 
 ```powershell
 node app/test/rpc-smoke.mjs
@@ -163,8 +159,9 @@ node app/test/rpc-smoke.mjs
 node app/test/rpc-cluster.mjs
 ```
 
-The first covers commands, binary replies, MULTI, the method allow-list, read-only enforcement and key statistics. The second
-covers cluster routing and per-node scans.
+The first covers commands, binary replies, MULTI, the method allow-list, read-only enforcement and key statistics.
+The second covers cluster routing and per-node scans; it needs a GUI server started on the host (`npm start`),
+since it connects to the cluster's published ports.
 
 ## License
 
@@ -173,5 +170,5 @@ MIT, see `LICENSE`. `app/` is derived from Another Redis Desktop Manager (MIT); 
 ## Credits
 
 - UI: Another Redis Desktop Manager by qishibo, MIT; see `app/LICENSE` and `NOTICE.md`
-- Data model: Vulnerability-Lookup (CIRCL); the seed script re-implements its key layout and copies none of its code
+- Demo data model: Vulnerability-Lookup (CIRCL); the seed script re-implements its key layout and copies none of its code
 - Apache Kvrocks: Apache-2.0

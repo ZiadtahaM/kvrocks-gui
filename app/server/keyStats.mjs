@@ -20,21 +20,22 @@ function idSegment(s) {
 // Collapse segments that vary a lot between otherwise identical keys
 // (microsoft:products, oracle:products, ... -> *:products). Segments that occur in fewer than
 // RARE keys at their position are ignored when comparing keys, so vendor:product:vulnerabilities
-// collapses even for vendors with a single product. Id prefixes (cve-*) and index keys stay as they are.
+// collapses even for vendors with a single product. Id prefixes (cve-*) and protected keys
+// (matching the preset's index pattern) stay as they are.
 const RARE = 3;
-function collapse(segs) {
-  const keep = (s, i) => s[i].endsWith('*') || s[0] === 'index';
+function collapse(segs, protectedRows) {
+  const keep = (s, i, k) => s[i].endsWith('*') || protectedRows[k];
   // ids without digits (cisco-sa-ise-inf-disc-lfwvccu): many values sharing a "word-" prefix
   const prefixes = new Map();
-  segs.forEach(s => s.forEach((v, i) => {
-    const m = !v.endsWith('*') && s[0] !== 'index' && v.match(/^([A-Za-z_]+-)/);
+  segs.forEach((s, k) => s.forEach((v, i) => {
+    const m = !v.endsWith('*') && !protectedRows[k] && v.match(/^([A-Za-z_]+-)/);
     if (!m) return;
     const c = `${s.length}|${i}|${m[1]}`;
     if (!prefixes.has(c)) prefixes.set(c, new Set());
     prefixes.get(c).add(v);
   }));
-  segs.forEach(s => s.forEach((v, i) => {
-    const m = !v.endsWith('*') && s[0] !== 'index' && v.match(/^([A-Za-z_]+-)/);
+  segs.forEach((s, k) => s.forEach((v, i) => {
+    const m = !v.endsWith('*') && !protectedRows[k] && v.match(/^([A-Za-z_]+-)/);
     if (m && prefixes.get(`${s.length}|${i}|${m[1]}`).size >= DISTINCT_LIMIT) s[i] = `${m[1]}*`;
   }));
   for (let pass = 0; pass < 2; pass++) {
@@ -48,7 +49,7 @@ function collapse(segs) {
     for (let i = maxLen - 1; i >= 0; i--) {
       const groups = new Map();
       segs.forEach((s, k) => {
-        if (s.length < 2 || i >= s.length || keep(s, i)) return;
+        if (s.length < 2 || i >= s.length || keep(s, i, k)) return;
         const sig = `${s.length}|${s.map((x, j) => (j === i ? '\u0000' : rare(s, j) ? '\u0002' : x)).join('\u0001')}`;
         let g = groups.get(sig);
         if (!g) groups.set(sig, g = { values: new Set(), members: [] });
@@ -84,7 +85,17 @@ async function scanNode(node, match, budget, out) {
   return truncated;
 }
 
-export async function keyStats(client, { nid, match = '*', limit = 200000 } = {}) {
+// indexPattern: regex (from a dataset preset) of the sorted sets to list as indexes;
+// without it the largest sorted sets are listed.
+const LARGEST_ZSETS = 50;
+function indexRegex(src) {
+  if (!src) return null;
+  if (typeof src !== 'string' || src.length > 300) throw new Error('Invalid index pattern');
+  return new RegExp(src);
+}
+
+export async function keyStats(client, { nid, match = '*', limit = 200000, indexPattern = '' } = {}) {
+  const indexRe = indexRegex(indexPattern);
   const started = Date.now();
   let nodes = client.isCluster ? client.nodes('master') : [client];
   if (nid) nodes = nodes.filter(n => `${n.options.host}:${n.options.port}` === nid);
@@ -102,7 +113,8 @@ export async function keyStats(client, { nid, match = '*', limit = 200000 } = {}
   records.forEach((r) => { byType[r.type] = (byType[r.type] || 0) + 1; });
 
   // ---- patterns
-  const names = collapse(records.map(r => r.key.split(':').map(idSegment)));
+  const protectedRows = records.map(r => !!indexRe && indexRe.test(r.key));
+  const names = collapse(records.map(r => r.key.split(':').map(idSegment)), protectedRows);
   const patterns = new Map();
   records.forEach((r, i) => {
     let p = patterns.get(names[i]);
@@ -118,9 +130,10 @@ export async function keyStats(client, { nid, match = '*', limit = 200000 } = {}
   const largest = records.filter(r => r.type !== 'string' && r.size)
     .sort((a, b) => b.size - a.size).slice(0, 30);
 
-  // ---- index sorted sets (Vulnerability-Lookup's index, index:<source>[:...]) with score range
-  const indexes = records.filter(r => r.type === 'zset' && /^index(:|$)/.test(r.key))
-    .sort((a, b) => a.key.localeCompare(b.key));
+  // ---- index sorted sets (preset pattern, sorted by name) or the largest sorted sets, with score range
+  const indexes = indexRe
+    ? records.filter(r => r.type === 'zset' && indexRe.test(r.key)).sort((a, b) => a.key.localeCompare(b.key))
+    : records.filter(r => r.type === 'zset').sort((a, b) => b.size - a.size).slice(0, LARGEST_ZSETS);
   if (indexes.length) {
     const ranges = await Promise.all(indexes.map(r => Promise.all([
       client.zrange(r.key, 0, 0, 'WITHSCORES'),
@@ -145,5 +158,6 @@ export async function keyStats(client, { nid, match = '*', limit = 200000 } = {}
     patterns: [...patterns.values()].sort((a, b) => b.count - a.count),
     largest,
     indexes,
+    indexMode: indexRe ? 'pattern' : 'largest',
   };
 }

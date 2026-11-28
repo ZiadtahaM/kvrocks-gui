@@ -310,9 +310,9 @@ export class RemoteClient extends EventEmitter {
   }
 
   // kvrocks-gui extension: keyspace summary computed on the server (see server/keyStats.mjs)
-  kvguiKeyStats({ match = '*', limit = 200000 } = {}) {
+  kvguiKeyStats({ match = '*', limit = 200000, indexPattern = '' } = {}) {
     return this.readyPromise
-      .then(() => transport.request({ op: 'keyStats', cid: this.cid, nid: this.nid, match, limit }))
+      .then(() => transport.request({ op: 'keyStats', cid: this.cid, nid: this.nid, match, limit, indexPattern }))
       .then(reply => reply.result);
   }
 

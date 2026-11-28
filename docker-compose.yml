@@ -1,89 +1,21 @@
-name: kvrocks-gui
+# Kvrocks GUI on its own: connect it to any kvrocks (or Redis) server.
+#   docker compose up -d --build      then open http://127.0.0.1:8484
+# The first connection offered is KVROCKS_HOST:KVROCKS_PORT (default: kvrocks on this machine, port 6666);
+# more can be added in the UI. For the Vulnerability-Lookup demo see demo/vulnerability-lookup.
+name: kvrocks-gui-app
 
 services:
-  kvrocks:
-    image: apache/kvrocks:2.17.0
-    # Stock kvrocks configuration from the image; only the port is changed to 10002,
-    # the port Vulnerability-Lookup uses. Any setting can be added as "--<name>", "<value>".
-    command: ["--port", "10002"]
-    ports:
-      - "127.0.0.1:10002:10002"
-    volumes:
-      - kvrocks-data:/var/lib/kvrocks
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -p 10002 ping 2>/dev/null | grep -q PONG || exit 1"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
   gui:
     build: ./app
     image: kvrocks-gui:local
-    depends_on:
-      kvrocks: { condition: service_healthy }
     ports:
       - "127.0.0.1:8484:8484"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # your own dataset presets (sample queries, key descriptions), see app/presets/README.md
+      - ./app/presets:/app/presets:ro
     environment:
-      # Set KVGUI_PASSWORD to require HTTP basic auth (user: KVGUI_USER, default admin)
       KVGUI_PASSWORD: ${KVGUI_PASSWORD:-}
-      # Connections offered on first launch. The demo cluster advertises 127.0.0.1:3000x,
-      # natMap translates that to the container names seen from here.
-      KVGUI_DEFAULT_CONNECTIONS: >-
-        [{"name":"kvrocks (Vulnerability-Lookup)","host":"kvrocks","port":10002,"separator":":"},
-         {"name":"kvrocks cluster (demo)","host":"kvrocks-c1","port":30001,"separator":":","cluster":true,
-          "natMap":{"127.0.0.1:30001":{"host":"kvrocks-c1","port":30001},"127.0.0.1:30002":{"host":"kvrocks-c2","port":30002}}}]
-
-  # ---- loads Vulnerability-Lookup sample data: docker compose --profile seed run --rm seed
-  seed:
-    image: python:3.13-slim
-    profiles: ["seed"]
-    depends_on:
-      kvrocks: { condition: service_healthy }
-    working_dir: /seed
-    volumes:
-      - ./seed:/seed:ro
-    entrypoint: ["sh", "-c", "pip install -q --root-user-action=ignore -r requirements.txt && python -I seed_vl.py --host kvrocks --port 10002 \"$$@\"", "seed"]
-    command: ["--flush"]
-
-  # ---- optional 2-shard kvrocks cluster: docker compose --profile cluster up -d
-  kvrocks-c1: &cluster-node
-    image: apache/kvrocks:2.17.0
-    profiles: ["cluster"]
-    command: ["--cluster-enabled", "yes", "--port", "30001"]
-    ports:
-      - "127.0.0.1:30001:30001"
-    volumes:
-      - kvrocks-c1-data:/var/lib/kvrocks
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -p 30001 ping 2>/dev/null | grep -q PONG || exit 1"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  kvrocks-c2:
-    <<: *cluster-node
-    command: ["--cluster-enabled", "yes", "--port", "30002"]
-    ports:
-      - "127.0.0.1:30002:30002"
-    volumes:
-      - kvrocks-c2-data:/var/lib/kvrocks
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -p 30002 ping 2>/dev/null | grep -q PONG || exit 1"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  kvrocks-cluster-init:
-    image: apache/kvrocks:2.17.0
-    profiles: ["cluster"]
-    entrypoint: ["sh", "/init.sh"]
-    volumes:
-      - ./kvrocks/cluster/init.sh:/init.sh:ro
-    depends_on:
-      kvrocks-c1: { condition: service_healthy }
-      kvrocks-c2: { condition: service_healthy }
-
-volumes:
-  kvrocks-data:
-  kvrocks-c1-data:
-  kvrocks-c2-data:
+      KVROCKS_HOST: ${KVROCKS_HOST:-host.docker.internal}
+      KVROCKS_PORT: ${KVROCKS_PORT:-6666}

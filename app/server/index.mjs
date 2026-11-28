@@ -3,6 +3,7 @@
 // The browser cannot open TCP sockets, so every ioredis client lives here. The UI's
 // src/web/remoteRedis.js mirrors the ioredis API and forwards calls over one WebSocket
 // per tab (/ws). Connections belong to the socket that opened them and die with it.
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -23,6 +24,8 @@ const HOST = process.env.KVGUI_HOST || '127.0.0.1';
 const PORT = Number(process.env.KVGUI_PORT || 8484);
 const USER = process.env.KVGUI_USER || 'admin';
 const PASSWORD = process.env.KVGUI_PASSWORD || '';
+// dataset presets (sample queries + key descriptions), one JSON file each
+const PRESETS_DIR = path.resolve(process.env.KVGUI_PRESETS_DIR || path.join(here, '..', 'presets'));
 const ALLOWED_ORIGINS = (process.env.KVGUI_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 
 // Connections offered on first launch (the UI adds them once to its saved list).
@@ -31,11 +34,29 @@ function defaultConnections() {
     try { return JSON.parse(process.env.KVGUI_DEFAULT_CONNECTIONS); } catch { return []; }
   }
   return [{
-    name: 'kvrocks (Vulnerability-Lookup)',
+    name: process.env.KVROCKS_NAME || 'kvrocks',
     host: process.env.KVROCKS_HOST || '127.0.0.1',
-    port: Number(process.env.KVROCKS_PORT || 10002),
+    port: Number(process.env.KVROCKS_PORT || 6666),
     separator: ':',
   }];
+}
+
+// Read on every request so presets can be edited without a restart. Broken files are skipped.
+function loadPresets() {
+  let files = [];
+  try {
+    files = fs.readdirSync(PRESETS_DIR).filter(f => f.endsWith('.json')).sort();
+  } catch {
+    return [];
+  }
+  return files.flatMap((f) => {
+    try {
+      return [JSON.parse(fs.readFileSync(path.join(PRESETS_DIR, f), 'utf8'))];
+    } catch (e) {
+      console.warn(`[kvrocks-gui] skipping preset ${f}: ${e.message}`);
+      return [];
+    }
+  });
 }
 
 // Methods the UI may invoke: every Redis command ioredis knows (plain and *Buffer) + call.
@@ -231,6 +252,7 @@ app.use((req, res, next) => {
 });
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 app.get('/api/defaults', (req, res) => res.json({ connections: defaultConnections() }));
+app.get('/api/presets', (req, res) => res.json(loadPresets()));
 app.use(express.static(DIST, { index: 'index.html' }));
 
 const server = http.createServer(app);

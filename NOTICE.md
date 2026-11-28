@@ -8,12 +8,12 @@ is kept in `app/LICENSE`.
 
 Changes in this fork: Electron removed (browser build plus `app/server/`); `src/redisClient.js` replaced
 with a WebSocket client (`src/web/`); browser shims for Electron/Node modules; the custom formatter viewer
-disabled; protobuf and file inputs read browser uploads; kvrocks admin tab (`src/components/KvrocksAdmin.vue`); key statistics and sample query tabs;
+disabled; protobuf and file inputs read browser uploads; kvrocks admin tab (`src/components/KvrocksAdmin.vue`); key statistics and sample query tabs with dataset presets;
 kvrocks storage and key recount on the status page; packaging and update checks removed.
 
 ## Vulnerability-Lookup
 
-`seed/seed_vl.py` re-implements the key layout of Vulnerability-Lookup,
+The demo in `demo/vulnerability-lookup/` (`seed/seed_vl.py`, `presets/vulnerability-lookup.json`) re-implements the key layout of Vulnerability-Lookup,
 https://github.com/vulnerability-lookup/vulnerability-lookup (CIRCL); it does not copy its code. Sample records are fetched from its public API at seed time.
 
 ## Apache Kvrocks

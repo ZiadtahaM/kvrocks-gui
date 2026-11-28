@@ -2,25 +2,32 @@
 <div class="sample-queries">
   <!-- parameters -->
   <div class="sq-params">
-    <div v-for="p in paramDefs" :key="p.name" class="sq-param">
+    <div class="sq-param">
+      <label>Query set</label>
+      <el-select v-model="setName" size="mini" @change="selectSet">
+        <el-option v-for="s in sets" :key="s.preset.name" :value="s.preset.name"
+          :label="s.detected ? `${s.preset.name} (detected)` : s.preset.name"></el-option>
+      </el-select>
+    </div>
+    <div v-for="p in current.params" :key="p.name" class="sq-param">
       <label>{{ p.label }}</label>
       <el-select v-if="p.options" v-model="params[p.name]" size="mini" filterable allow-create>
         <el-option v-for="o in p.options" :key="o" :value="o" :label="o"></el-option>
       </el-select>
       <el-input v-else v-model="params[p.name]" size="mini"></el-input>
     </div>
-    <div class="sq-param sq-param-btn">
+    <div v-if="current.params.some(p => p.from)" class="sq-param sq-param-btn">
       <el-button size="mini" icon="el-icon-refresh" :loading="loadingParams" title="Pick values from the data again" @click="loadParams">From data</el-button>
     </div>
   </div>
 
   <div class="sq-toolbar">
     <el-input v-model="filter" size="mini" placeholder="Filter queries" clearable class="sq-filter"></el-input>
-    <span class="sq-help">Values above are filled in from your data; change them and run any query. Clicking an id in a result opens that key.</span>
+    <span class="sq-help">{{ current.description }} Values above are filled in from your data; change them and run any query. Clicking a key in a result opens it.</span>
   </div>
 
-  <el-alert v-if="noData" type="warning" show-icon :closable="false" class="sq-alert"
-    title="No 'index' key found: these queries expect the Vulnerability-Lookup layout (docker compose --profile seed run --rm seed)."></el-alert>
+  <el-alert v-if="currentSet && currentSet.preset !== generic && !currentSet.detected" type="warning" show-icon :closable="false" class="sq-alert"
+    :title="`The keys this query set expects (${(current.detect || []).join(', ')}) are not in this database. ${current.missingHint || ''}`"></el-alert>
 
   <div v-for="g in groups" :key="g.name" class="sq-group">
     <h3 class="sq-group-title">{{ g.name }}</h3>
@@ -45,15 +52,15 @@
               <!-- pairs: WITHSCORES, HGETALL -->
               <table v-if="resultOf(q, si).view === 'pairs'" class="sq-table">
                 <tr v-for="(row, ri) in resultOf(q, si).rows" :key="ri">
-                  <td><a v-if="looksLikeKey(row[0])" class="sq-key" @click="openKey(row[0])">{{ row[0] }}</a><span v-else>{{ row[0] }}</span></td>
+                  <td><a v-if="isKey(row[0], resultOf(q, si))" class="sq-key" @click="openKey(row[0])">{{ row[0] }}</a><span v-else>{{ row[0] }}</span></td>
                   <td class="sq-num">{{ formatScore(row[1], q, si) }}</td>
                 </tr>
               </table>
               <!-- list -->
               <div v-else-if="resultOf(q, si).view === 'list'" class="sq-list">
                 <span v-if="resultOf(q, si).cursor !== undefined" class="sq-cursor">cursor {{ resultOf(q, si).cursor }}</span>
-                <a v-for="(item, ii) in resultOf(q, si).rows" :key="ii" class="sq-chip" :class="{ 'sq-chip-key': looksLikeKey(item) }"
-                  @click="looksLikeKey(item) && openKey(item)">{{ item }}</a>
+                <a v-for="(item, ii) in resultOf(q, si).rows" :key="ii" class="sq-chip" :class="{ 'sq-chip-key': isKey(item, resultOf(q, si)) }"
+                  @click="isKey(item, resultOf(q, si)) && openKey(item)">{{ item }}</a>
                 <span v-if="!resultOf(q, si).rows.length" class="sq-muted">(empty)</span>
               </div>
               <pre v-else-if="resultOf(q, si).view === 'text'" class="sq-text">{{ resultOf(q, si).text }}</pre>
@@ -70,34 +77,39 @@
 </template>
 
 <script type="text/javascript">
-import { PARAMS, QUERIES, derived, showToken } from '@/web/sampleQueries';
+import { GENERIC_PRESET, detectPresets, builtins, showToken } from '@/web/presets';
 
 const MAX_ROWS = 200;
+// commands whose reply lists key names
+const KEY_LISTS = ['SCAN', 'KEYS', 'RANDOMKEY'];
 
 export default {
   props: ['client', 'hotKeyScope'],
   data() {
-    const params = {};
-    PARAMS.forEach((p) => { params[p.name] = typeof p.fixed === 'function' ? p.fixed() : (p.fixed || ''); });
     return {
-      paramDefs: PARAMS,
-      params,
-      queries: QUERIES.map((q, i) => ({ ...q, id: `q${i}` })),
+      generic: GENERIC_PRESET,
+      sets: [{ preset: GENERIC_PRESET, detected: true }],
+      setName: GENERIC_PRESET.name,
+      params: this.defaults(GENERIC_PRESET),
       state: {}, // id -> { running, ms, results: [] }
       filter: '',
       loadingParams: false,
-      noData: false,
-      knownKeys: {},
     };
   },
   computed: {
+    currentSet() {
+      return this.sets.find(s => s.preset.name === this.setName);
+    },
+    current() {
+      return this.currentSet ? this.currentSet.preset : GENERIC_PRESET;
+    },
     values() {
-      return { ...this.params, ...derived(this.params) };
+      return { ...builtins(this.params), ...this.params };
     },
     groups() {
       const f = this.filter.toLowerCase();
       const out = [];
-      this.queries.forEach((q) => {
+      this.current.queries.forEach((q) => {
         const text = `${q.group} ${q.title} ${q.desc || ''} ${q.steps.map(s => s.join(' ')).join(' ')}`.toLowerCase();
         if (f && !text.includes(f)) return;
         let g = out.find(x => x.name === q.group);
@@ -108,6 +120,19 @@ export default {
     },
   },
   methods: {
+    defaults(preset) {
+      const params = {};
+      const b = builtins();
+      preset.params.forEach((p) => {
+        params[p.name] = String(p.default || '').replace(/\{(\w+)\}/g, (m, n) => (b[n] !== undefined ? b[n] : m));
+      });
+      return params;
+    },
+    selectSet() {
+      this.params = this.defaults(this.current);
+      this.state = {};
+      this.loadParams();
+    },
     fill(text, prev) {
       return text.replace(/\{(\w+)\}/g, (m, name) => {
         if (name === 'prev') return prev === undefined ? m : String(prev);
@@ -160,12 +185,13 @@ export default {
           const pairs = cmd === 'ZSCAN' || cmd === 'HSCAN';
           const shaped = pairs ? this.pairs(reply[1]) : this.list(reply[1].map(str));
           shaped.cursor = reply[0];
+          shaped.keys = cmd === 'SCAN';
           return shaped;
         }
         if (reply.length && reply.every(r => Array.isArray(r) && r.length === 2)) return this.limitRows({ view: 'pairs', rows: reply.map(r => r.map(str)) });
         const withScores = args.some(a => String(a).toUpperCase() === 'WITHSCORES');
         if ((withScores || cmd === 'HGETALL') && reply.length % 2 === 0) return this.pairs(reply.map(str));
-        return this.list(reply.map(str));
+        return { ...this.list(reply.map(str)), keys: KEY_LISTS.includes(cmd) };
       }
       if (reply && typeof reply === 'object') {
         return this.limitRows({ view: 'pairs', rows: Object.entries(reply).map(([k, v]) => [k, str(v)]) });
@@ -178,8 +204,9 @@ export default {
         } catch (e) { /* not JSON */ }
       }
       if (text.includes('\n')) return { view: 'text', text };
+      if (cmd === 'RANDOMKEY' && reply !== null) return { view: 'list', rows: [text], keys: true };
       const n = Number(text);
-      if (cmd === 'ZSCORE' && n > 1e9 && n < 1e10) {
+      if (cmd === 'ZSCORE' && n > 1e9 && n < 1e10 && this.dateScores(args)) {
         return { view: 'scalar', text: `${text}  (${new Date(n * 1000).toISOString().replace('T', ' ').slice(0, 19)} UTC)` };
       }
       return { view: 'scalar', text };
@@ -199,19 +226,24 @@ export default {
       }
       return shaped;
     },
+    // the preset says which sorted sets are scored by Unix time
+    dateScores(tokens) {
+      const re = this.current.dateScoreRe;
+      return !!re && tokens.slice(1).some(t => re.test(this.fill(String(t))));
+    },
     formatScore(v, q, si) {
-      const step = q.steps[si];
       const n = Number(v);
-      // index scores are Unix timestamps
-      if (Number.isFinite(n) && n > 1e9 && n < 1e10 && step.some(t => /^index(:|$)/.test(t)) && !step.some(t => /cvss|score/.test(t))) {
+      if (Number.isFinite(n) && n > 1e9 && n < 1e10 && this.dateScores(q.steps[si])) {
         return new Date(n * 1000).toISOString().replace('T', ' ').slice(0, 19);
       }
       if (Number.isFinite(n) && String(v).length > 8 && String(v).includes('.')) return String(Number(n.toFixed(5)));
       return v;
     },
-    // ids in Vulnerability-Lookup are keys themselves
-    looksLikeKey(v) {
-      return typeof v === 'string' && /^(cve|ghsa|pysec|fkie_cve|jvndb|cnvd|certfr|cisco|gsd|mal|rustsec)-/i.test(v);
+    // key names: SCAN/RANDOMKEY replies, and values matching the preset's keyPattern (ids that are keys)
+    isKey(v, result) {
+      if (typeof v !== 'string') return false;
+      if (result && result.keys) return true;
+      return !!this.current.keyRe && this.current.keyRe.test(v);
     },
     openKey(key) {
       this.$bus.$emit('clickedKey', this.client, key, true);
@@ -221,23 +253,31 @@ export default {
       navigator.clipboard.writeText(lines.join('\n')).then(() => this.$message.success('Copied'));
     },
     async loadParams() {
+      const preset = this.current;
       this.loadingParams = true;
       try {
-        this.noData = !(await this.client.call('exists', 'index'));
-        for (const p of PARAMS) {
+        for (const p of preset.params) {
           if (!p.from) continue;
           try {
             const reply = await this.client.call(...p.from.map(t => this.fill(t)));
-            const v = Array.isArray(reply) ? reply[0] : reply;
-            if (v !== null && v !== undefined) this.params[p.name] = String(v);
-          } catch (e) { /* leave it empty */ }
+            // SCAN replies are [cursor, keys]
+            const list = Array.isArray(reply) && reply.length === 2 && Array.isArray(reply[1]) ? reply[1] : reply;
+            const v = Array.isArray(list) ? list[0] : list;
+            if (v !== null && v !== undefined && preset === this.current) this.params[p.name] = String(v);
+          } catch (e) { /* leave it as it is */ }
         }
       } finally {
         this.loadingParams = false;
       }
     },
   },
-  mounted() {
+  async mounted() {
+    const found = await detectPresets(this.client);
+    this.sets = [...found.filter(s => s.detected), { preset: GENERIC_PRESET, detected: true }, ...found.filter(s => !s.detected)];
+    if (found.length && found[0].detected) {
+      this.setName = found[0].preset.name;
+      this.params = this.defaults(this.current);
+    }
     this.loadParams();
   },
 };
@@ -276,4 +316,10 @@ export default {
 .sq-text { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 11px; }
 .sq-scalar { font-family: monospace; }
 .sq-time { text-align: right; font-size: 11px; opacity: .6; }
+</style>
+
+<style>
+/* dark theme: these tabs only inherit text colour, which would stay black */
+.dark-mode .sample-queries, .dark-mode .key-stats { color: #f3f3f4; }
+.dark-mode .sample-queries code, .dark-mode .key-stats code { color: #f3f3f4; background: rgba(255, 255, 255, .08); }
 </style>
