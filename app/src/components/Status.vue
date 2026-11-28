@@ -279,7 +279,7 @@ export default {
       return infos;
     },
     isCluster() {
-      return this.connectionStatus['cluster_enabled'] == '1';
+      return this.connectionStatus.cluster_enabled == '1';
     },
     lastDbsizeScan() {
       const ts = Number(this.connectionStatus.last_dbsize_scan_timestamp || 0);
@@ -363,7 +363,7 @@ export default {
         if (/^db\d+$/.test(i)) {
           const array = status[i].split(',');
 
-          const keys = parseInt(array[0] ? array[0].split('=')[1]: NaN);
+          const keys = parseInt(array[0] ? array[0].split('=')[1] : NaN);
           const expires = parseInt(array[1] ? array[1].split('=')[1] : NaN);
           const avg_ttl = parseInt(array[2] ? array[2].split('=')[1] : NaN);
 

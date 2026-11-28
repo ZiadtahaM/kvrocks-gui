@@ -286,7 +286,7 @@ export default {
               message: this.$t('message.add_success'),
               duration: 1000,
             });
-            this.total ++;
+            this.total++;
             // this.initInfo();
           });
         }).catch((e) => { this.$message.error(e.message); });

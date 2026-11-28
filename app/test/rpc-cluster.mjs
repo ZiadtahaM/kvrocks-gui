@@ -1,4 +1,6 @@
-// Cluster smoke test: node test/rpc-cluster.mjs   (needs `docker compose --profile cluster up -d`)
+// Cluster smoke test: node test/rpc-cluster.mjs [ws://127.0.0.1:8484/ws]
+// Needs the demo cluster (demo/vulnerability-lookup: docker compose --profile cluster up -d) and a GUI server
+// running on the host, since the cluster advertises 127.0.0.1:30001-30002. Works on an empty cluster.
 import WebSocket from 'ws';
 import { encode, decode } from '../server/codec.mjs';
 
@@ -17,6 +19,8 @@ const rpc = msg => new Promise((resolve, reject) => {
   ws.send(JSON.stringify(encode({ ...msg, id })));
 });
 const wait = ms => new Promise(r => setTimeout(r, ms));
+let failures = 0;
+const assert = (cond, label) => { if (!cond) failures++; console.log(cond ? 'ok  ' : 'FAIL', label); };
 
 ws.on('open', async () => {
   try {
@@ -25,7 +29,10 @@ ws.on('open', async () => {
     await wait(1500);
     const nodesEv = events.filter(e => e[0] === 'nodes').pop();
     const nodes = nodesEv ? nodesEv[1][0] : [];
-    console.log('nodes after ready:', nodes.map(x => x.nid).join(', '));
+    assert(info.isCluster && nodes.length === 2, `two cluster nodes: ${nodes.map(x => x.nid).join(', ')}`);
+    // fixture keys spread over both shards (different hash slots)
+    const keys = Array.from({ length: 20 }, (x, i) => `kvgui:test:cluster:${i}`);
+    for (const k of keys) await rpc({ op: 'cmd', cid: 'k', method: 'set', args: [k, k] });
     let total = 0;
     for (const node of nodes) {
       let cursor = '0'; let count = 0;
@@ -35,13 +42,19 @@ ws.on('open', async () => {
       } while (cursor !== '0');
       console.log(`  ${node.nid}: ${count} keys`); total += count;
     }
-    console.log('total keys:', total);
-    const k = (await rpc({ op: 'cmd', cid: 'k', method: 'zrevrange', args: ['index:cvelistv5', '0', '0'] })).result[0];
-    const rec = (await rpc({ op: 'cmd', cid: 'k', method: 'get', args: [k] })).result;
-    console.log('routed GET', k, '->', String(rec).slice(0, 60));
-    console.log('clusterx version on node 2:', (await rpc({ op: 'cmd', cid: 'k', nid: nodes[1].nid, method: 'call', args: ['clusterx', 'version'] })).result);
+    assert(total >= keys.length, `per-node scans see all keys (${total})`);
+    const back = await Promise.all(keys.map(k => rpc({ op: 'cmd', cid: 'k', method: 'get', args: [k] }).then(r => r.result)));
+    assert(back.every((v, i) => v === keys[i]), 'routed GET on every key');
+    const stats = (await rpc({ op: 'keyStats', cid: 'k', match: 'kvgui:test:cluster:*', limit: 5000 })).result;
+    assert(stats.scanned === keys.length && stats.nodes.length === 2, `keyStats over both nodes (${stats.scanned} keys)`);
+    const version = (await rpc({ op: 'cmd', cid: 'k', nid: nodes[1].nid, method: 'call', args: ['clusterx', 'version'] })).result;
+    assert(Number(version) >= 1, `clusterx version on node 2: ${version}`);
+    for (const k of keys) await rpc({ op: 'cmd', cid: 'k', method: 'del', args: [k] });
   } catch (e) {
+    failures++;
     console.log('FAIL', e.message);
   }
+  console.log(failures ? `${failures} failure(s)` : 'all passed');
+  process.exitCode = failures ? 1 : 0;
   ws.close();
 });

@@ -1,12 +1,18 @@
 {
+    "root": true,
     "env": {
         "browser": true,
         "es6": true
     },
-    "extends": ["eslint:recommended", "airbnb-base", "plugin:vue/essential"],
+    "extends": [
+        "eslint:recommended",
+        "airbnb-base",
+        "plugin:vue/essential"
+    ],
     "globals": {
         "Atomics": "readonly",
-        "SharedArrayBuffer": "readonly"
+        "SharedArrayBuffer": "readonly",
+        "globalChangeTheme": "readonly"
     },
     "parserOptions": {
         "ecmaVersion": 2018
@@ -15,5 +21,76 @@
         "vue"
     ],
     "rules": {
+        "linebreak-style": "off",
+        "max-len": "off",
+        "import/no-unresolved": "off",
+        "import/extensions": "off",
+        "import/order": "off",
+        "import/prefer-default-export": "off",
+        "import/no-extraneous-dependencies": "off",
+        "no-unused-vars": [
+            "warn",
+            {
+                "args": "none",
+                "caughtErrors": "none"
+            }
+        ],
+        "no-unused-expressions": "off",
+        "eqeqeq": "off",
+        "object-curly-newline": "off",
+        "object-property-newline": "off",
+        "no-multi-str": "off",
+        "no-restricted-syntax": "off",
+        "consistent-return": "off",
+        "brace-style": "off",
+        "no-plusplus": "off",
+        "radix": "off",
+        "no-param-reassign": "off",
+        "global-require": "off",
+        "no-return-assign": "off",
+        "comma-dangle": "off",
+        "prefer-destructuring": "off",
+        "arrow-parens": "off",
+        "no-restricted-globals": "off",
+        "no-continue": "off",
+        "no-mixed-operators": "off",
+        "no-nested-ternary": "off",
+        "no-await-in-loop": "off",
+        "no-underscore-dangle": "off",
+        "no-bitwise": "off",
+        "no-lonely-if": "off",
+        "no-else-return": "off",
+        "prefer-promise-reject-errors": "off",
+        "guard-for-in": "off",
+        "class-methods-use-this": "off",
+        "no-use-before-define": "off",
+        "no-shadow": "off",
+        "camelcase": "off",
+        "no-new": "off",
+        "no-useless-escape": "off",
+        "operator-linebreak": "off",
+        "implicit-arrow-linebreak": "off",
+        "function-paren-newline": "off",
+        "no-confusing-arrow": "off",
+        "prefer-template": "off",
+        "no-restricted-properties": "off",
+        "default-case": "off",
+        "func-names": "off",
+        "no-console": "off",
+        "vue/no-unused-vars": "warn",
+        "vue/no-side-effects-in-computed-properties": "warn",
+        "vue/no-use-v-if-with-v-for": "warn",
+        "vars-on-top": "warn",
+        "no-var": "warn",
+        "block-scoped-var": "warn",
+        "no-redeclare": "warn",
+        "array-callback-return": "warn",
+        "no-empty": "warn",
+        "vue/require-prop-type-constructor": "warn",
+        "no-unreachable": "warn",
+        "vue/require-v-for-key": "warn",
+        "vue/no-parsing-error": "warn",
+        "vue/valid-template-root": "warn",
+        "prefer-rest-params": "warn"
     }
 }

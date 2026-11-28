@@ -430,7 +430,7 @@ export default {
       if (!this.sshOptionsShow) {
         delete config.sshOptions;
       } else if (!config.sshOptions.host) {
-        this.$message.error(this.$t('message.field_required', {field: this.$t('message.host')}));
+        this.$message.error(this.$t('message.field_required', { field: this.$t('message.host') }));
         this.activeTab = 'ssh';
         return false;
       }
@@ -443,7 +443,7 @@ export default {
         delete config.sentinelOptions;
       } else if (!config.sentinelOptions.masterName) {
         this.$message.error(this.$t('message.field_required',
-          {field: this.$t('message.master_group_name')}));
+          { field: this.$t('message.master_group_name') }));
         this.activeTab = 'sentinel';
         return false;
       }

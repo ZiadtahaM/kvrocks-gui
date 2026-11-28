@@ -1,0 +1,12 @@
+# Only GitHub Actions and the Docker base image: the npm dependencies are pinned to the
+# Vue 2 / webpack 4 stack and need a planned upgrade (see ROADMAP.md), not weekly PRs.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /app
+    schedule:
+      interval: monthly

@@ -208,13 +208,13 @@ export default {
         // 300ms after menu expand animination
         setTimeout(() => {
           const menu = this.$refs.connectionMenu.$el;
-          menu.scrollIntoView({ behavior: 'smooth' })
+          menu.scrollIntoView({ behavior: 'smooth' });
         }, 320);
       });
     },
   },
   watch: {
-    'config.color'(color) {
+    'config.color': function (color) {
       this.setColor(color);
     },
   },

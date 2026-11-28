@@ -284,13 +284,13 @@ export default {
 
         // set ttl if supportted
         if (this.ttlSupport && afterTTL > 0) {
-          this.client.call('HEXPIRE', key, afterTTL, "FIELDS", 1, afterKey);
+          this.client.call('HEXPIRE', key, afterTTL, 'FIELDS', 1, afterKey);
         }
 
         // this.initShow(); // do not reinit, #786
         const newLine = Object.assign(
           {}, before,
-          { key: afterKey, value: afterValue, ttl: afterTTL > 0 ? afterTTL : -1}
+          { key: afterKey, value: afterValue, ttl: afterTTL > 0 ? afterTTL : -1 }
         );
 
         // edit line

@@ -1,4 +1,6 @@
 // Smoke test of the WebSocket RPC: node test/rpc-smoke.mjs [ws://127.0.0.1:8484/ws]
+// Needs a running GUI server and kvrocks (KVROCKS_HOST / KVROCKS_PORT as seen from that server, default
+// 127.0.0.1:10002). Works on an empty database: it writes a few kvgui:test:* keys and removes them.
 import WebSocket from 'ws';
 import { encode, decode } from '../server/codec.mjs';
 
@@ -34,6 +36,10 @@ ws.on('open', async () => {
   const host = process.env.KVROCKS_HOST || '127.0.0.1';
   const port = Number(process.env.KVROCKS_PORT || 10002);
   await rpc({ op: 'connect', cid: 'c1', host, port, config: { connectionName: 'smoke' } });
+  // fixture keys, one per type
+  await rpc({ op: 'multi', cid: 'c1', commands: [
+    ['set', 'kvgui:test:string', 'v'], ['hset', 'kvgui:test:hash', 'f', 'v'], ['sadd', 'kvgui:test:set', 'a', 'b'],
+    ['zadd', 'kvgui:test:zset', '1', 'a', '2', 'b'], ['rpush', 'kvgui:test:list', 'a']] });
   await check('hgetall', rpc({ op: 'cmd', cid: 'c1', method: 'hgetall', args: ['last_updates'] }));
   await check('callBuffer hgetall', rpc({ op: 'cmd', cid: 'c1', method: 'callBuffer', args: ['hgetall', ['last_updates']] }));
   await check('scanBuffer', rpc({ op: 'cmd', cid: 'c1', method: 'scanBuffer', args: ['0', 'MATCH', 'index:*', 'COUNT', '50'] }));
@@ -48,7 +54,10 @@ ws.on('open', async () => {
   // key statistics (server-side scan), also allowed on read-only connections
   const ks = (await rpc({ op: 'keyStats', cid: 'ro', match: '*', limit: 5000 })).result;
   assert(ks.scanned > 0 && ks.patterns.length > 0 && typeof ks.byType === 'object', `keyStats (${ks.scanned} keys, ${ks.patterns.length} patterns)`);
-  assert(Array.isArray(ks.indexes), 'keyStats indexes');
+  assert(Array.isArray(ks.indexes) && ks.indexMode === 'largest', 'keyStats sorted sets (no preset)');
+  const ksp = (await rpc({ op: 'keyStats', cid: 'ro', match: 'kvgui:test:*', limit: 5000, indexPattern: '^kvgui:test:zset$' })).result;
+  assert(ksp.indexMode === 'pattern' && ksp.indexes.length === 1 && ksp.indexes[0].size === 2, 'keyStats index pattern');
+  await check('keyStats bad pattern', rpc({ op: 'keyStats', cid: 'ro', indexPattern: '(' }), true);
 
   // binary key + value round trip (not valid UTF-8)
   const bin = Buffer.from([0xff, 0x00, 0xfe, 0x80]);
@@ -67,6 +76,7 @@ ws.on('open', async () => {
   assert(events.includes('monitor'), 'monitor events');
   assert(events.includes('message'), 'pub/sub message');
   await rpc({ op: 'close', cid: 'm1' });
+  await rpc({ op: 'cmd', cid: 'c1', method: 'del', args: ['kvgui:test:string', 'kvgui:test:hash', 'kvgui:test:set', 'kvgui:test:zset', 'kvgui:test:list'] });
 
   console.log(failures ? `${failures} failure(s)` : 'all passed');
   process.exitCode = failures ? 1 : 0;

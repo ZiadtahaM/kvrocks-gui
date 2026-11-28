@@ -159,7 +159,7 @@ export default {
       const missing = paths.filter(p => !fs.existsSync(p));
       if (missing.length) {
         this.$message.error(
-          "Proto file not found, please reselect: " +
+          'Proto file not found, please reselect: ' +
           `${missing.map(p => uploadName(p)).join(', ')}`
         );
         this.clearBinding();

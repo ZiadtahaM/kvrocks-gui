@@ -281,7 +281,7 @@ export default {
 
       if (this.filterValue) {
         this.filterValue = '';
-        this.$message.warning("Init list by VRANDMEMBER when Redis < 8.4, search not supported!");
+        this.$message.warning('Init list by VRANDMEMBER when Redis < 8.4, search not supported!');
       }
 
       this.client.call('VRANDMEMBER', this.redisKey, this.pageSize).then((reply) => {
@@ -304,7 +304,7 @@ export default {
         this.client.call('VEMB', this.redisKey, element).catch(() => null),
         this.client.call('VGETATTR', this.redisKey, element).catch(() => null),
       ]).then(([embed, attrs]) => {
-        const vector = embed ? embed : [];
+        const vector = embed || [];
         return {
           vector,
           vectorText: vector.join(', '),
@@ -410,7 +410,7 @@ export default {
             });
 
             this.vectorData.splice(this.vectorData.indexOf(row), 1);
-            this.total --;
+            this.total--;
           }
           else {
             this.$message.error({

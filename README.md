@@ -1,5 +1,9 @@
 # Kvrocks GUI
 
+[![CI](https://github.com/chkalyvas/kvrocks-gui/actions/workflows/ci.yml/badge.svg)](https://github.com/chkalyvas/kvrocks-gui/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/chkalyvas/kvrocks-gui)](https://github.com/chkalyvas/kvrocks-gui/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A web GUI for querying and administering [Apache Kvrocks](https://kvrocks.apache.org/) (tested with 2.17).
 It runs in the browser, backed by a small Node server, and works with any kvrocks or Redis server.
 
@@ -27,7 +31,13 @@ All taken on the Vulnerability-Lookup demo.
 
 ## Quick start: the GUI on its own
 
-With Docker, for a kvrocks running on this machine (port 6666):
+With the published image, for a kvrocks running on this machine (port 6666):
+
+```powershell
+docker run -d --name kvrocks-gui -p 127.0.0.1:8484:8484 --add-host host.docker.internal:host-gateway -e KVROCKS_HOST=host.docker.internal ghcr.io/chkalyvas/kvrocks-gui:latest
+```
+
+Or build it yourself with Docker Compose:
 
 ```powershell
 docker compose up -d --build
@@ -162,6 +172,17 @@ node app/test/rpc-cluster.mjs
 The first covers commands, binary replies, MULTI, the method allow-list, read-only enforcement and key statistics.
 The second covers cluster routing and per-node scans; it needs a GUI server started on the host (`npm start`),
 since it connects to the cluster's published ports.
+
+## Project status and contributing
+
+Early public release (0.x): see [ROADMAP.md](ROADMAP.md) for the plan towards a production version, including
+the move off Vue 2, and [CHANGELOG.md](CHANGELOG.md) for releases. Contributions are welcome: read
+[CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## AI assistance
+
+Much of the code and documentation in this fork was written with the help of an AI assistant (Claude, by
+Anthropic) and reviewed, tested and directed by the maintainer. Commits with AI help carry a `Co-Authored-By` line.
 
 ## License
 

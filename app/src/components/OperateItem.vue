@@ -107,6 +107,7 @@
 
 <script type="text/javascript">
 import { ipcRenderer } from 'electron';
+
 export default {
   data() {
     return {

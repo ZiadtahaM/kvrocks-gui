@@ -341,11 +341,12 @@ export default {
         const list = [];
         for (let i = 0; i + 1 < flat.length; i += 2) list.push({ name: flat[i], token: flat[i + 1], reveal: false });
         this.namespaces = list;
-      }).catch((e) => {
-        this.namespaces = [];
-        this.nsError = /requirepass|NOAUTH|admin/i.test(e.message)
-          ? `Namespaces unavailable: ${e.message}` : e.message;
-      });
+      })
+        .catch((e) => {
+          this.namespaces = [];
+          this.nsError = /requirepass|NOAUTH|admin/i.test(e.message)
+            ? `Namespaces unavailable: ${e.message}` : e.message;
+        });
     },
     nsAdd() {
       this.call('namespace', 'add', this.nsForm.name, this.nsForm.token).then(() => {

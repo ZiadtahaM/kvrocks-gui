@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! For security problems use a private report instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Connect to ...
+        2. Open the Key statistics tab
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: GUI version or commit
+      placeholder: v0.1.0 / ghcr.io image tag / commit hash
+    validations:
+      required: true
+  - type: input
+    id: kvrocks
+    attributes:
+      label: kvrocks (or Redis) version and mode
+      placeholder: kvrocks 2.17.0, standalone / cluster
+  - type: dropdown
+    id: run
+    attributes:
+      label: How do you run the GUI
+      options: [Docker image, docker compose (standalone), Vulnerability-Lookup demo, From source (npm)]
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log or browser console errors
+      render: text

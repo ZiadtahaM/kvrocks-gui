@@ -244,8 +244,8 @@ export default {
     },
     listScan() {
       const maxTs = this.lastTs === null
-                    ? (this.maxTs.trim() || '+') // first page
-                    : this.lastTs - 1; // load more
+        ? (this.maxTs.trim() || '+') // first page
+        : this.lastTs - 1; // load more
 
       this.client.call(...this.buildRevrangeArgs(maxTs)).then((reply) => {
         const listData = this.solveList(reply);
@@ -339,7 +339,7 @@ export default {
         client.call('TS.ADD', key, timestamp, value, 'ON_DUPLICATE', 'LAST').then(() => {
           this.$set(this.tsData, this.tsData.indexOf(before), {
             timestamp: Number(timestamp),
-            value: value,
+            value,
           });
           this.$message.success({
             message: this.$t('message.modify_success'),
