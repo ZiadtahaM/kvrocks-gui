@@ -284,7 +284,7 @@ export default {
 </script>
 
 <style scoped>
-.sample-queries { padding: 4px 8px; height: 100%; overflow: auto; }
+.sample-queries { padding: 4px 8px; }
 .sq-params { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 8px; border: 1px solid rgba(128, 128, 128, .25); border-radius: 4px; margin-bottom: 8px; }
 .sq-param { display: flex; flex-direction: column; width: 170px; }
 .sq-param label { font-size: 11px; opacity: .7; margin-bottom: 2px; }

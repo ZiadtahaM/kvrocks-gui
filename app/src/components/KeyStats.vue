@@ -216,7 +216,7 @@ export default {
 </script>
 
 <style scoped>
-.key-stats { padding: 4px 8px; height: 100%; overflow: auto; }
+.key-stats { padding: 4px 8px; }
 .ks-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .ks-match { width: 260px; }
 .ks-limit { width: 130px; }

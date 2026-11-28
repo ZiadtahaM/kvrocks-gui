@@ -421,7 +421,7 @@ export default {
 </script>
 
 <style scoped>
-.kvrocks-admin { padding: 4px 8px; height: 100%; overflow: auto; }
+.kvrocks-admin { padding: 4px 8px; }
 .kv-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .kv-spacer { flex: 1; }
 .kv-node-select { width: 220px; }
