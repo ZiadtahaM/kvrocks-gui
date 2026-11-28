@@ -3,6 +3,7 @@
 [![CI](https://github.com/chkalyvas/kvrocks-gui/actions/workflows/ci.yml/badge.svg)](https://github.com/chkalyvas/kvrocks-gui/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/chkalyvas/kvrocks-gui)](https://github.com/chkalyvas/kvrocks-gui/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/chkalyvas/kvrocks-gui/badge)](https://scorecard.dev/viewer/?uri=github.com/chkalyvas/kvrocks-gui)
 
 A web GUI for querying and administering [Apache Kvrocks](https://kvrocks.apache.org/) (tested with 2.17).
 It runs in the browser, backed by a small Node server, and works with any kvrocks or Redis server.
@@ -177,7 +178,8 @@ since it connects to the cluster's published ports.
 
 Early public release (0.x): see [ROADMAP.md](ROADMAP.md) for the plan towards a production version, including
 the move off Vue 2, and [CHANGELOG.md](CHANGELOG.md) for releases. Contributions are welcome: read
-[CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [architecture overview](docs/ARCHITECTURE.md); issues labelled
+[good first issue](https://github.com/chkalyvas/kvrocks-gui/labels/good%20first%20issue) are a good start. Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## AI assistance
 

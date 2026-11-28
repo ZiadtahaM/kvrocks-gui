@@ -22,8 +22,10 @@ Goal: others can install it easily, report problems and contribute with confiden
       viewers, import/export
 - [ ] Clear the 46 lint warnings inherited from upstream, then make warnings fail CI
 - [ ] More presets (e.g. common queue, cache or session layouts) and docs on writing one
-- [ ] OpenSSF Scorecard and Best Practices badge; branch protection on `main`
-- [ ] "good first issue" labels and a short architecture doc for new contributors
+- [x] OpenSSF Scorecard workflow and badge; branch protection on `main` (CI required, no force-push)
+- [x] "good first issue" issues and an [architecture overview](docs/ARCHITECTURE.md) for new contributors
+- [ ] OpenSSF Best Practices badge (passing) — questionnaire at bestpractices.dev
+- [ ] Pin all GitHub Actions by commit (Scorecard does this for its own workflow already)
 
 ## Stage 2: modern UI stack (Vue 2 → Vue 3)
 

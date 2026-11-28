@@ -5,11 +5,14 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Before you start
 
+- **First contribution?** Look for issues labelled
+  [good first issue](https://github.com/chkalyvas/kvrocks-gui/labels/good%20first%20issue).
 - **Bugs and ideas:** open an issue with the templates. For larger changes, open an issue first so we can agree
   on the approach before you spend time on it.
 - **Security problems:** do not open an issue, see [SECURITY.md](SECURITY.md).
 - **Where things are:** [`app/`](app) is the GUI (Vue 2 UI in `src/`, Node server in `server/`),
-  [`demo/vulnerability-lookup/`](demo/vulnerability-lookup) is the demo. [ROADMAP.md](ROADMAP.md) lists planned work.
+  [`demo/vulnerability-lookup/`](demo/vulnerability-lookup) is the demo. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+  explains how a command travels from the UI to kvrocks and where to make a change. [ROADMAP.md](ROADMAP.md) lists planned work.
 
 ## Development setup
 
