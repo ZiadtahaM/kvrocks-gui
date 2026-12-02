@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kvrocks-gui</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;margin:0 0 8px}
+.desc{color:#9da7b3;font-size:1.1rem;margin:0 0 8px}
+.forknote{background:#1c2129;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#9da7b3;font-size:.9rem;margin:16px 0}
+.forknote a{color:#6ea8fe}
+article{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px 28px;margin-top:20px}
+article h1,article h2,article h3{margin-top:1.2em}
+article a{color:#6ea8fe}
+article img{max-width:100%}
+article pre{background:#0d1117;padding:12px;border-radius:8px;overflow-x:auto}
+article code{background:#1c2129;padding:2px 6px;border-radius:4px;font-size:.9em}
+article pre code{background:none;padding:0}
+footer{margin-top:28px;font-size:.95rem}
+footer a{color:#6ea8fe;text-decoration:none;border:1px solid #30363d;border-radius:8px;padding:10px 16px;display:inline-block}
+</style></head><body><main>
+<h1>kvrocks-gui</h1>
+<p class="desc">Web GUI for Apache Kvrocks: key browser and editors, console, admin, cluster sup</p>
+<div class="forknote">This is a fork of <a href="https://github.com/chkalyvas/kvrocks-gui">chkalyvas/kvrocks-gui</a>, kept for reference and contributions. It is not an original project.</div>
+<article><h1>Kvrocks GUI</h1>
+<p><a href="https://github.com/chkalyvas/kvrocks-gui/actions/workflows/ci.yml"><img src="https://github.com/chkalyvas/kvrocks-gui/actions/workflows/ci.yml/badge.svg" alt="CI" style="max-width: 100%;"></a><br>
+<a href="https://github.com/chkalyvas/kvrocks-gui/releases"><img src="https://camo.githubusercontent.com/39b297fe5a1c7e57e89d2e7e13abdb95d8d35321658c0b815669df12d4ce6c3e/68747470733a2f2f696d672e736869656c64732e696f2f6769746875622f762f72656c656173652f63686b616c797661732f6b76726f636b732d677569" alt="Release" data-canonical-src="https://img.shields.io/github/v/release/chkalyvas/kvrocks-gui" style="max-width: 100%;"></a><br>
+<a href="LICENSE"><img src="https://camo.githubusercontent.com/3f66e5c1e948d61ed1824c4de00ca0cfdf12d13a6e274045433807519130c96e/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4d49542d626c75652e737667" alt="License: MIT" data-canonical-src="https://img.shields.io/badge/license-MIT-blue.svg" style="max-width: 100%;"></a><br>
+<a href="https://scorecard.dev/viewer/?uri=github.com/chkalyvas/kvrocks-gui" rel="nofollow"><img src="https://camo.githubusercontent.com/9382677a66666e5874b937104d58fb2bd3aaebd111a6616ac78b6a16ccb13c1c/68747470733a2f2f6170692e73636f7265636172642e6465762f70726f6a656374732f6769746875622e636f6d2f63686b616c797661732f6b76726f636b732d6775692f6261646765" alt="OpenSSF Scorecard" data-canonical-src="https://api.scorecard.dev/projects/github.com/chkalyvas/kvrocks-gui/badge" style="max-width: 100%;"></a></p>
+<p>A web GUI for querying and administering <a href="https://kvrocks.apache.org/" rel="nofollow">Apache Kvrocks</a> (tested with 2.17).<br>
+It runs in the browser, backed by a small Node server, and works with any kvrocks or Redis server.</p>
+<p>The UI is a fork of <a href="https://github.com/qishibo/AnotherRedisDesktopManager">Another Redis Desktop Manager</a><br>
+(ARDM, MIT): its Electron app has been turned into a browser app, and kvrocks-specific views have been added<br>
+(admin, key statistics, sample queries).</p>
+<p>The repository has two parts:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Folder</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="app"><code class="notranslate">app/</code></a></td>
+<td><strong>The GUI</strong>, standalone. Point it at your own kvrocks.</td>
+</tr>
+<tr>
+<td><a href="demo/vulnerability-lookup"><code class="notranslate">demo/vulnerability-lookup/</code></a></td>
+<td><strong>A demo</strong>: kvrocks preloaded with sample data and indexes in the key layout of <a href="https://github.com/vulnerability-lookup/vulnerability-lookup">Vulnerability-Lookup</a>, plus a preset of 31 queries for it and an optional cluster.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p><a target="_blank" rel="noopener noreferrer" href="docs/screenshots/key-statistics.png"><img src="docs/screenshots/key-statistics.png" alt="Key statistics: indexes of the Vulnerability-Lookup demo" style="max-width: 100%;"></a></p>
+<h2>Screenshots</h2>
+<p>All taken on the Vulnerability-Lookup demo.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener noreferrer" href="docs/screenshots/sample-queries.png"><img src="docs/screenshots/sample-queries.png" alt="Sample queries" style="max-width: 100%;"></a> <strong>Sample queries</strong> with parameters filled in from the data</td>
+<td><a target="_blank" rel="noopener noreferrer" href="docs/screenshots/key-patterns.png"><img src="docs/screenshots/key-patterns.png" alt="Key patterns" style="max-width: 100%;"></a> <strong>Key patterns</strong>: keys grouped by name shape, with what each holds</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener noreferrer" href="docs/screenshots/key-browser.png"><img src="docs/screenshots/key-browser.png" alt="Key editor" style="max-width: 100%;"></a> <strong>Key browser and editor</strong> (a CVE record as JSON)</td>
+<td><a target="_blank" rel="noopener noreferrer" href="docs/screenshots/kvrocks-admin.png"><img src="docs/screenshots/kvrocks-admin.png" alt="Kvrocks admin" style="max-width: 100%;"></a> <strong>Kvrocks admin</strong>: storage, RocksDB, namespaces, config, cluster</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>Quick start: the GUI on its own</h2>
+<p>With the published image, for a kvrocks running on this machine (port 6666):</p>
+<div class="highlight highlight-source-powershell"><pre class="notranslate">docker run <span class="pl-k">-</span>d <span class="pl-k">--</span>name kvrocks<span class="pl-k">-</span>gui <span class="pl-k">-</span>p <span class="pl-c1">127.0</span>.<span class="pl-c1">0.1</span>:<span class="pl-c1">8484</span>:<span class="pl-c1">8484</span> <span class="pl-k">--</span><span class="pl-c1">add-host</span> host.docker.internal:host<span class="pl-k">-</span>gateway <span class="pl-k">-</span>e KVROCKS_HOST<span class="pl-k">=</span>host.docker.internal ghcr.io<span class="pl-k">/</span>chkalyvas<span class="pl-k">/</span>kvrocks<span class="pl-k">-</span>gui:latest</pre></div>
+<p>Or build it yourself with Docker Compose:</p>
+<div class="highlight highlight-source-powershell"><pre class="notranslate">docker compose up <span class="pl-k">-</span>d <span class="pl-k">--</span>build</pre></div>
+<p>Open <a href="http://127.0.0.1:8484" rel="nofollow">http://127.0.0.1:8484</a>. Another server: set <code class="notranslate">KVROCKS_HOST</code> / <code class="notranslate">KVROCKS_PORT</code> before starting, or add<br>
+connections in the UI.</p>
+<p>From source (Node 20+):</p>
+<div class="highlight highlight-source-powershell"><pre class="notranslate">cd app; npm install; npm run build; npm start</pre></div>
+<p><code class="notranslate">npm run dev</code> runs the server and a hot-reloading UI on <a href="http://localhost:9988" rel="nofollow">http://localhost:9988</a>.</p>
+<h2>Quick start: the Vulnerability-Lookup demo</h2>
+<p>Kvrocks on port 10002 (the port Vulnerability-Lookup uses) with sample records and all their indexes, and the GUI<br>
+with the Vulnerability-Lookup query preset:</p>
+<div class="highlight highlight-source-powershell"><pre class="notranslate">cd demo<span class="pl-k">/</span>vulnerability<span class="pl-k">-</span>lookup</pre></div>
+<div class="highlight highlight-source-powershell"><pre class="notranslate">docker compose up <span class="pl-k">-</span>d <span class="pl-k">--</span>build</pre></div>
+<div class="highlight highlight-source-powershell"><pre class="notranslate">docker compose <span class="pl-k">--</span>profile seed run <span class="pl-k">--</span>rm seed</pre></div>
+<p>Open <a href="http://127.0.0.1:8484" rel="nofollow">http://127.0.0.1:8484</a> and click <strong>kvrocks (Vulnerability-Lookup)</strong>. The seed step downloads the latest records<br>
+from the public Vulnerability-Lookup API and builds the indexes; no data is stored in this repository. See the<br>
+<a href="demo/vulnerability-lookup/README.md">demo README</a> for the key layout, the seed options and the cluster.</p>
+<p>The two compose files both use port 8484: stop one before starting the other.</p>
+<h2>Features</h2>
+<p>From ARDM: key tree by <code class="notranslate">:</code> prefix, SCAN with patterns, viewers/editors for string (JSON, msgpack, protobuf,<br>
+PHP/Java/pickle serialization, hex…), hash, list, set, zset and stream, TTLs, console with<br>
+autocomplete/history, MULTI, pub/sub and MONITOR, command log, slow log, memory analysis, batch delete,<br>
+key import/export, read-only connections, SSH tunnels, TLS, Sentinel, cluster.</p>
+<p>Added for kvrocks (icons next to each connection):</p>
+<ul>
+<li>
+<p><strong>Kvrocks admin</strong> (database icon):</p>
+<ul>
+<li><strong>Overview</strong> with version/mode, storage (DB size, disk %, sequence) and activity. Maintenance buttons:<br>
+<code class="notranslate">DBSIZE SCAN</code> recount, <code class="notranslate">COMPACT</code>, <code class="notranslate">BGSAVE</code> backup, <code class="notranslate">FLUSHBACKUP</code>.</li>
+<li><strong>RocksDB</strong>: every <code class="notranslate">INFO rocksdb</code> metric as a table with one column per column family.</li>
+<li><strong>Namespaces</strong>: list (tokens masked), add, change token, delete. kvrocks only allows namespaces when<br>
+<code class="notranslate">requirepass</code> is set; the tab explains this when it isn't.</li>
+<li><strong>Config</strong>: <code class="notranslate">CONFIG GET *</code> with filter, inline <code class="notranslate">CONFIG SET</code>, <code class="notranslate">CONFIG REWRITE</code>.</li>
+<li><strong>Cluster</strong>: <code class="notranslate">CLUSTERX VERSION</code>, <code class="notranslate">CLUSTER INFO</code>, node/slot table; per-node selector in cluster mode.</li>
+</ul>
+</li>
+<li>
+<p><strong>Key statistics</strong> (bar-chart icon): one server-side pass over the keyspace (SCAN, TYPE and size of each key,<br>
+pipelined), summarised as:</p>
+<ul>
+<li><strong>Sorted sets</strong>: the largest ones with member count, score range (dates for timestamps) and top member. With a<br>
+dataset preset this becomes its <strong>Indexes</strong> list (the 26 <code class="notranslate">index*</code> sorted sets in the demo);</li>
+<li><strong>Key patterns</strong>: keys grouped by name shape (<code class="notranslate">cve-*</code>, <code class="notranslate">cve-*:link</code>, <code class="notranslate">*:products</code>…) with key count, type, total<br>
+members and an example; a preset adds what each pattern holds;</li>
+<li><strong>Largest collections</strong>.</li>
+</ul>
+<p>It takes a MATCH pattern, a key limit (default 200,000) and, in cluster mode, a node.</p>
+</li>
+<li>
+<p><strong>Sample queries</strong> (magnifier icon): ready-to-run queries with editable parameters filled in from your data. The<br>
+built-in <strong>General</strong> set covers keys, reading hashes/sets/sorted sets and server state; presets add sets for<br>
+known layouts. Results show keys as links that open them.</p>
+</li>
+<li>
+<p><strong>Status page</strong> shows kvrocks version/mode and RocksDB storage instead of Redis memory, with a<br>
+<strong>Recount (DBSIZE SCAN)</strong> button: kvrocks only keeps an estimate of the key count.</p>
+</li>
+</ul>
+<h3>Dataset presets</h3>
+<p>A preset is a JSON file with sample queries, key descriptions and an index pattern for a known key layout. The<br>
+GUI loads presets from <code class="notranslate">app/presets/</code> (or <code class="notranslate">KVGUI_PRESETS_DIR</code>) and uses one for a connection when all of its<br>
+<code class="notranslate">detect</code> keys exist there. The format is described in <a href="app/presets/README.md"><code class="notranslate">app/presets/README.md</code></a>; the<br>
+demo's <a href="demo/vulnerability-lookup/presets/vulnerability-lookup.json"><code class="notranslate">vulnerability-lookup.json</code></a> is a full example.</p>
+<h2>How the web port works</h2>
+<p>ARDM ran ioredis inside Electron's renderer. A browser cannot open TCP sockets, so:</p>
+<ul>
+<li><code class="notranslate">app/server/index.mjs</code> (Express + <code class="notranslate">ws</code>) serves <code class="notranslate">dist/</code> and owns all ioredis clients. One WebSocket per<br>
+browser tab carries RPC calls; connections close when the tab does.</li>
+<li><code class="notranslate">app/src/web/remoteRedis.js</code> is a stand-in for ioredis with the surface ARDM uses: every command and its<br>
+<code class="notranslate">*Buffer</code> variant, <code class="notranslate">call/callBuffer</code>, scan streams with pause/resume, <code class="notranslate">multi</code>, <code class="notranslate">duplicate</code>, <code class="notranslate">monitor</code>,<br>
+cluster <code class="notranslate">nodes()</code>, events, <code class="notranslate">options/condition/status</code>. Binary keys and values survive the hop (Buffers are<br>
+base64-tagged on the wire).</li>
+<li><code class="notranslate">app/server/redisFactory.mjs</code> is ARDM's connection code (cluster, Sentinel, SSH, TLS) moved server-side.</li>
+<li><code class="notranslate">electron</code>, <code class="notranslate">fs</code>, <code class="notranslate">readline</code> and <code class="notranslate">child_process</code> are webpack aliases to browser shims in <code class="notranslate">app/src/web/</code>.<br>
+File pickers upload the file into the browser; TLS certs and SSH keys are sent to the server as uploads.</li>
+</ul>
+<h3>Security notes</h3>
+<ul>
+<li>The server listens on <code class="notranslate">127.0.0.1</code> by default (<code class="notranslate">KVGUI_HOST</code> to change). It can reach anything its host can,<br>
+so expose it only behind authentication: set <code class="notranslate">KVGUI_PASSWORD</code> (HTTP basic auth, user <code class="notranslate">KVGUI_USER</code>, default <code class="notranslate">admin</code>).</li>
+<li>WebSocket upgrades must be same-origin (<code class="notranslate">KVGUI_ALLOWED_ORIGINS</code> to add more), which blocks other websites<br>
+from driving the proxy through your browser.</li>
+<li>Read-only connections are enforced on the server. Besides ARDM's write commands they also refuse<br>
+<code class="notranslate">FLUSHDB/ALL</code>, <code class="notranslate">CONFIG SET/REWRITE</code>, <code class="notranslate">NAMESPACE ADD/SET/DEL</code>, <code class="notranslate">COMPACT</code>, <code class="notranslate">CLUSTERX SET*</code> and similar.</li>
+<li>The UI can only call Redis commands known to ioredis, not arbitrary client methods.</li>
+<li>Reading certificate/key files from the server's disk is off unless <code class="notranslate">KVGUI_ALLOW_SERVER_FILES=1</code>.</li>
+<li>TLS: with a CA file the server certificate is verified (and the hostname, when an SNI name is set). Without a<br>
+CA, verification stays off as in ARDM, so self-signed setups still connect.</li>
+<li>ARDM's <em>custom formatters</em> run a shell command per value. That would run commands on the server for anyone<br>
+who can reach it, so it is disabled in this fork.</li>
+</ul>
+<h3>Environment variables</h3>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">KVGUI_HOST</code> / <code class="notranslate">KVGUI_PORT</code></td>
+<td><code class="notranslate">127.0.0.1</code> / <code class="notranslate">8484</code></td>
+<td>Listen address</td>
+</tr>
+<tr>
+<td><code class="notranslate">KVGUI_PASSWORD</code>, <code class="notranslate">KVGUI_USER</code></td>
+<td>empty / <code class="notranslate">admin</code></td>
+<td>Basic auth (on when a password is set)</td>
+</tr>
+<tr>
+<td><code class="notranslate">KVROCKS_HOST</code> / <code class="notranslate">KVROCKS_PORT</code> / <code class="notranslate">KVROCKS_NAME</code></td>
+<td><code class="notranslate">127.0.0.1</code> / <code class="notranslate">6666</code> / <code class="notranslate">kvrocks</code></td>
+<td>Connection offered on first launch</td>
+</tr>
+<tr>
+<td><code class="notranslate">KVGUI_DEFAULT_CONNECTIONS</code></td>
+<td>empty</td>
+<td>JSON list of connections offered on first launch (replaces the one above)</td>
+</tr>
+<tr>
+<td><code class="notranslate">KVGUI_PRESETS_DIR</code></td>
+<td><code class="notranslate">app/presets</code></td>
+<td>Folder of dataset preset JSON files</td>
+</tr>
+<tr>
+<td><code class="notranslate">KVGUI_ALLOWED_ORIGINS</code></td>
+<td>empty</td>
+<td>Extra origins allowed to open the WebSocket</td>
+</tr>
+<tr>
+<td><code class="notranslate">KVGUI_ALLOW_SERVER_FILES</code></td>
+<td>off</td>
+<td>Allow TLS/SSH file paths on the server's disk</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>Tests</h2>
+<p>With the demo running (kvrocks on 10002, cluster profile for the second test):</p>
+<div class="highlight highlight-source-powershell"><pre class="notranslate">node app<span class="pl-k">/</span>test<span class="pl-k">/</span>rpc<span class="pl-k">-</span>smoke.mjs</pre></div>
+<div class="highlight highlight-source-powershell"><pre class="notranslate">node app<span class="pl-k">/</span>test<span class="pl-k">/</span>rpc<span class="pl-k">-</span>cluster.mjs</pre></div>
+<p>The first covers commands, binary replies, MULTI, the method allow-list, read-only enforcement and key statistics.<br>
+The second covers cluster routing and per-node scans; it needs a GUI server started on the host (<code class="notranslate">npm start</code>),<br>
+since it connects to the cluster's published ports.</p>
+<h2>Project status and contributing</h2>
+<p>Early public release (0.x): see <a href="ROADMAP.md">ROADMAP.md</a> for the plan towards a production version, including<br>
+the move off Vue 2, and <a href="CHANGELOG.md">CHANGELOG.md</a> for releases. Contributions are welcome: read<br>
+<a href="CONTRIBUTING.md">CONTRIBUTING.md</a> and the <a href="docs/ARCHITECTURE.md">architecture overview</a>; issues labelled<br>
+<a href="https://github.com/chkalyvas/kvrocks-gui/labels/good%20first%20issue">good first issue</a> are a good start. Report security problems privately as described in <a href="SECURITY.md">SECURITY.md</a>.</p>
+<h2>AI assistance</h2>
+<p>Much of the code and documentation in this fork was written with the help of an AI assistant (Claude, by<br>
+Anthropic) and reviewed, tested and directed by the maintainer. Commits with AI help carry a <code class="notranslate">Co-Authored-By</code> line.</p>
+<h2>License</h2>
+<p>MIT, see <code class="notranslate">LICENSE</code>. <code class="notranslate">app/</code> is derived from Another Redis Desktop Manager (MIT); its notice is kept in <code class="notranslate">app/LICENSE</code>.</p>
+<h2>Credits</h2>
+<ul>
+<li>UI: Another Redis Desktop Manager by qishibo, MIT; see <code class="notranslate">app/LICENSE</code> and <code class="notranslate">NOTICE.md</code></li>
+<li>Demo data model: Vulnerability-Lookup (CIRCL); the seed script re-implements its key layout and copies none of its code</li>
+<li>Apache Kvrocks: Apache-2.0</li>
+</ul></article>
+<footer><a href="https://github.com/ZiadtahaM/kvrocks-gui">View on GitHub</a></footer>
+</main></body></html>
